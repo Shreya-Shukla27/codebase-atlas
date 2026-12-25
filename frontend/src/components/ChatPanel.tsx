@@ -103,10 +103,19 @@ export default function ChatPanel({ messages, loading, onSend, onClose }: Props)
   );
 }
 
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function MessageBubble({ msg }: { msg: ChatMessage }) {
   const isUser = msg.role === "user";
 
-  // Simple markdown rendering
+  // Simple markdown rendering (escaped before formatting to prevent XSS)
   const renderContent = (text: string) => {
     const lines = text.split("\n");
     const elements: JSX.Element[] = [];
@@ -130,7 +139,8 @@ function MessageBubble({ msg }: { msg: ChatMessage }) {
       } else if (inCode) {
         codeLines.push(line);
       } else {
-        const formatted = line
+        const safe = escapeHtml(line);
+        const formatted = safe
           .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
           .replace(/`(.*?)`/g, `<code style="background:#1a2040;padding:1px 5px;border-radius:3px;font-family:'Fira Code',monospace;font-size:11px;color:#4f8ef7">$1</code>`);
         elements.push(
