@@ -9,7 +9,7 @@ services:
     envVars:
       - key: GITHUB_TOKEN
         sync: false           # Set this in the Render dashboard
-      - key: ANTHROPIC_API_KEY
+      - key: GROQ_API_KEY
         sync: false           # Set this in the Render dashboard
       - key: ALLOWED_ORIGINS
         sync: false           # e.g. https://codebase-atlas.vercel.app (your Vercel URL, no trailing slash)

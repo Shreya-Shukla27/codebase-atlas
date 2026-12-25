@@ -37,7 +37,7 @@
 
 ## Features
 
-- **Galaxy Visualization**- React Flow graph with circular orbital layout. File size = planet size, commit frequency = glow intensity
+- **Galaxy Visualization**- React Flow graph with `d3-force` physics layout. Commit frequency = planet size, language = planet color
 - **3 View Modes**- Commit Heatmap, Import Graph (dependency edges), Language Colors
 - **Click to Inspect**- Select any planet to see file stats, imports, and dependents
 - **AI Chat**- Ask Llama 3.1 anything about the repo architecture (via Groq API)
@@ -123,7 +123,7 @@ codebase-atlas/
 │       ├── core/config.py       # Pydantic settings
 │       ├── models/graph.py      # FileNode, ImportEdge, RepoGraph models
 │       ├── services/
-│       │   └── github_parser.py # GitHub API + AST import extraction
+│       │   └── github_parser.py # GitHub API + regex import extraction + SHA cache
 │       └── api/
 │           ├── repo.py          # GET /api/repo/{owner}/{repo}
 │           └── chat.py          # POST /api/chat/stream (SSE)
@@ -147,13 +147,13 @@ codebase-atlas/
 
 ## How the Graph is Built
 
-1. **Fetch GitHub tree**- recursive tree API call gets all file paths
+1. **Fetch GitHub tree**- recursive tree API call gets all file paths (with `owner/repo@head_sha` caching)
 2. **Filter**- skip `node_modules`, `dist`, `build`, etc. Keep source files only (max 80)
-3. **Commit counts**- fetch last 30 commits, count touches per file (= glow intensity)
-4. **Content fetch**- download small files (<50KB) to extract imports
+3. **Commit counts**- fetch last 30 commits concurrently (bounded by `asyncio.Semaphore` + backoff retries)
+4. **Content fetch**- download small files (<50KB, max 40) over a pooled `httpx.AsyncClient` to extract imports
 5. **Import extraction**- regex patterns per language (Python, JS/TS, Go, Rust)
-6. **Edge resolution**- resolve relative imports to actual file paths → edges
-7. **Layout**- concentric rings, hottest files placed nearest center
+6. **Edge resolution**- resolve relative/local imports to actual file paths → edges
+7. **Layout**- client-side `d3-force` physics simulation clustering coupled modules
 
 ---
 
@@ -196,4 +196,4 @@ Edit `getNodeSize()` in `frontend/src/lib/utils.ts`
 
 ---
 
-Built as a portfolio project demonstrating: AST parsing · Graph layout algorithms · Streaming AI · React Flow · FastAPI SSE · Groq Inference
+Built as a portfolio project demonstrating: Async Python concurrency · Graph layout algorithms · Streaming AI · React Flow · FastAPI SSE · Groq Inference
