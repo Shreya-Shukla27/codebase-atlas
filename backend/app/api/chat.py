@@ -30,6 +30,11 @@ async def chat_stream(req: ChatRequest):
         ]
 
     async def generate():
+        if not groq_key:
+            yield f"data: {json.dumps({'text': '**Error:** GROQ_API_KEY is not configured on the server.'})}\n\n"
+            yield "data: [DONE]\n\n"
+            return
+
         ssl_context = ssl.create_default_context(cafile=certifi.where())
         transport = httpx.AsyncHTTPTransport(verify=ssl_context)
         async with httpx.AsyncClient(transport=transport, timeout=60) as client:
@@ -47,6 +52,11 @@ async def chat_stream(req: ChatRequest):
                     "stream": True,
                 }
             ) as resp:
+                if resp.status_code != 200:
+                    yield f"data: {json.dumps({'text': f'**Error:** Groq API returned status {resp.status_code}. Please check your GROQ_API_KEY or try again.'})}\n\n"
+                    yield "data: [DONE]\n\n"
+                    return
+
                 async for line in resp.aiter_lines():
                     if line.startswith("data: "):
                         data = line[6:]

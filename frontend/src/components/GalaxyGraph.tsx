@@ -192,7 +192,11 @@ export default function GalaxyGraph({ graph, viewMode, selectedNode, onSelectNod
   ) as any;
 
   const [nodes, setNodes, onNodesChange] = useNodesState(rfNodes);
-  const [edges, , onEdgesChange] = useEdgesState(rfEdges);
+  const [edges, setEdges, onEdgesChange] = useEdgesState(rfEdges);
+
+  useEffect(() => {
+    setEdges(rfEdges);
+  }, [rfEdges, setEdges]);
 
   useEffect(() => {
     if (!setNodes || isDraggingRef.current) return;
